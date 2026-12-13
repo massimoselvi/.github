@@ -53,6 +53,7 @@ jobs:
             echo 'code:'
             echo "  - '**'"
             while IFS= read -r p; do
+              case "$p" in *\'*) echo "::error::docs-paths entry has a quote: $p"; exit 1 ;; esac
               if [ -n "$p" ]; then printf "  - '!%s'\n" "$p"; fi
             done <<< "$DOCS_PATHS"
             echo 'FILTERS_EOF'
