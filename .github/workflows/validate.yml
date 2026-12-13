@@ -68,3 +68,17 @@ jobs:
             end
             puts "#{labels.size} labels ok"
           '
+
+      - name: Check that the docs globs match
+        # claude-code-review.yml keeps its own copy of the changes.yml default.
+        # Psych parses the `on:` key as `true`.
+        run: |
+          ruby -ryaml -e '
+            inline = YAML.load_file(".github/workflows/claude-code-review.yml")
+              .dig("jobs", "changes", "steps", 0, "with", "filters")
+            inline = YAML.load(inline)["code"].drop(1).map { |g| g.delete_prefix("!") }
+            default = YAML.load_file(".github/workflows/changes.yml")
+              .dig(true, "workflow_call", "inputs", "docs-paths", "default").lines.map(&:strip).reject(&:empty?)
+            abort "Docs globs differ: #{inline} vs #{default}" unless inline == default
+            puts "docs globs ok"
+          '

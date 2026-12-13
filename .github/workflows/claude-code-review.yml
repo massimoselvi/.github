@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   # Docs-only check. Inline, not a call to changes.yml, so a caller that pins
-  # this workflow to a SHA gets the same filter. Keep the globs in step with changes.yml.
+  # this workflow to a SHA gets the same filter. Validate checks that the globs match changes.yml.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
