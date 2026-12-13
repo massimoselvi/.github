@@ -20,6 +20,7 @@ This document shows how each default from `massimoselvi/.github` reaches a perso
 | `.github/dependabot.yml` | Not inherited | Add one per repository | Not applicable |
 | Workflows | Not inherited | Add them per repository, or call a reusable workflow | Not applicable |
 | Claude code review | Not inherited. A reusable workflow | Add a caller workflow, the secret, and the Claude GitHub App. See [Claude code review](#claude-code-review) | Add an own review workflow instead of the caller |
+| Docs-only skip | Not inherited. A reusable workflow (`changes.yml`) | Call it from each workflow with a required check, and create the `skip-ci` label. See [Docs-only pull requests](#docs-only-pull-requests) | Pass own `docs-paths` |
 
 An own file replaces the default completely. GitHub does not merge an own file with the default.
 
@@ -32,11 +33,12 @@ name: Claude Code Review
 
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
+    types: [opened, synchronize, ready_for_review, reopened, labeled, unlabeled]
 
 # A different group from the called workflow, so the two never wait for each other.
+# A change of a label other than `skip-ci` gets its own group, so it never cancels a review.
 concurrency:
-  group: claude-review-caller-${{ github.event.pull_request.number }}
+  group: claude-review-caller-${{ github.event.pull_request.number }}${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'skip-ci' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -64,6 +66,71 @@ Rules:
 - The pull request that adds the caller is not reviewed. The action compares the caller file with the default branch of the calling repository, and the caller is not there yet (see [security-baseline.md](security-baseline.md)). The check reports success, and the log shows "Workflow validation failed". Confirmed on `massimoselvi/PillCast#1` on 2026-11-24. Review that pull request by hand.
 - Not confirmed yet: whether a change to the reusable workflow in this repository also makes callers skip the review until they match. Check the first caller pull request after the next change to `.github/workflows/claude-code-review.yml`, and update this line.
 - The first run needs the Claude Code GitHub App on the calling repository. Without it, the job fails with "Claude Code is not installed on this repository".
+- The review skips docs-only pull requests and pull requests with the `skip-ci` label. The check reports success. The caller also shows a `review / changes` check. Do not require it.
+
+## Docs-only pull requests
+
+A pull request that changes only docs merges without the full CI. The required checks still report, so the ruleset does not block the merge.
+
+Rules:
+
+- Do not use `[skip ci]`, `paths-ignore`, or `paths` on a workflow with a required check. A skipped workflow never reports, and the check stays **Pending**.
+- Skip the job with `if:`. A job skipped with `if:` reports success.
+- Never skip secret scanning (Gitleaks). Secrets can be in docs.
+- Do not rename a required check. A new name needs a ruleset change.
+
+`.github/workflows/changes.yml` is a reusable workflow. Its output `code` is `'true'` when a changed file is outside the docs paths. It is always `'true'` on events other than `pull_request`. The default docs paths are `docs/**`, `**/*.md`, `LICENSE`, `.github/ISSUE_TEMPLATE/**`, and `.vscode/**`.
+
+A new project uses it in `.github/workflows/ci.yml`:
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    # labeled/unlabeled: adding or removing `skip-ci` re-evaluates the checks.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: massimoselvi/.github/.github/workflows/changes.yml@main
+    permissions:
+      contents: read
+      pull-requests: read
+    # To add a path, copy the default list of changes.yml and append it:
+    # with:
+    #   docs-paths: |
+    #     docs/**
+    #     ...
+
+  build:
+    name: Build # The required check name. Do not change it.
+    needs: changes
+    # Runs when `changes` fails, so a broken filter never skips CI.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && !contains(github.event.pull_request.labels.*.name, 'skip-ci') }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "build and test"
+```
+
+Each repository also needs:
+
+1. The `skip-ci` label. The label sync creates it from `.github/labels.yml`. Until the sync runs, create it by hand:
+   `gh label create skip-ci --repo massimoselvi/<repository> --color fbca04 --description "Maintainer override. Skips the CI jobs of a pull request. Gitleaks still runs"`
+2. Gitleaks without a filter. Call `.github/workflows/gitleaks.yml` as it is.
+
+Rules:
+
+- Add `skip-ci` only to a pull request that changes non-code files outside the docs paths. A skipped job means "not run", not "passed".
+- Wrap the `if:` in `${{ }}`. In YAML, a value that starts with `!` is a tag.
+- `needs.changes.result != 'success'` is the safety net. Without it, a failed `changes` job skips every job that needs it, and the pull request merges with no CI.
+- Do not make `changes / changes` a required check. It is not a quality gate.
 
 ## Shared content with the organization repository
 

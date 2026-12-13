@@ -3,6 +3,8 @@ name: Validate
 on:
   pull_request:
     branches: [main]
+    # labeled/unlabeled: adding or removing `skip-ci` re-evaluates the checks.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
   workflow_dispatch:
@@ -15,8 +17,25 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      # Default list without .github/ISSUE_TEMPLATE/**: Validate checks the issue forms.
+      docs-paths: |
+        docs/**
+        **/*.md
+        LICENSE
+        .vscode/**
+
   validate:
     name: Validate
+    needs: changes
+    # Skipped (and passed) on docs-only pull requests and with the `skip-ci` label.
+    # Runs when `changes` fails, so a broken filter never skips CI.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && !contains(github.event.pull_request.labels.*.name, 'skip-ci') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
