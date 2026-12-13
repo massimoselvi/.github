@@ -2,7 +2,8 @@ name: Claude Code Review
 
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
+    # labeled/unlabeled: adding or removing `skip-ci` re-evaluates the check.
+    types: [opened, synchronize, ready_for_review, reopened, labeled, unlabeled]
   # Other repositories call this workflow (see docs/adoption.md). The caller
   # passes the secret and grants the job permissions below.
   workflow_call:
@@ -12,23 +13,58 @@ on:
 
 # A new push cancels the review of the previous commit, so each PR pays for one
 # review of its latest commit.
+# A change of any other label gets its own group, so it never cancels a running review.
 concurrency:
-  group: claude-review-${{ github.event.pull_request.number }}
+  group: claude-review-${{ github.event.pull_request.number }}${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'skip-ci' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
+  # Docs-only check. Inline, not a call to changes.yml, so a caller that pins
+  # this workflow to a SHA gets the same filter. Validate checks that the globs match changes.yml.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - name: Filter changed files
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          # 'every': a file counts as code only if it matches '**' and no docs glob.
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!docs/**'
+              - '!**/*.md'
+              - '!LICENSE'
+              - '!.github/ISSUE_TEMPLATE/**'
+              - '!.vscode/**'
+
   claude-review:
+    needs: changes
     # Reviews every push to a ready PR. This repository has one owner and the
     # baseline requires 0 approvals, so no human approval covers later commits.
     # Skipped (and passed, if the check is required):
     # - Dependabot: its runs get no repository secrets, and the action rejects bot actors.
     # - Fork PRs: they get no repository secrets, so the action would fail.
     # - Draft PRs: the review runs when the PR is ready for review.
+    # - Docs-only PRs, and PRs with the `skip-ci` label.
+    # - A change of a label other than `skip-ci`: it does not start a paid review.
     # A skipped job means "not reviewed", not "passed review".
+    # Runs when `changes` fails, so a broken filter never skips the review.
     if: >-
+      ${{ !cancelled() &&
+      (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') &&
+      !contains(github.event.pull_request.labels.*.name, 'skip-ci') &&
+      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'skip-ci') &&
       github.actor != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft
+      !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

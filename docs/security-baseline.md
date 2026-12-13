@@ -66,12 +66,12 @@ Merge settings of the repository (they are not ruleset rules):
 ### Required checks
 
 - Add a check to the ruleset only after it has run successfully in the repository. GitHub lists only checks that completed in the last seven days.
-- Make sure each required check reports on every pull request to the default branch. A workflow that path or branch filters skip never reports, and the check stays **Pending** and blocks the merge. Do not put `paths` filters on a workflow with a required job.
+- Make sure each required check reports on every pull request to the default branch. A workflow that path or branch filters skip never reports, and the check stays **Pending** and blocks the merge. Do not put `paths` filters on a workflow with a required job. To skip CI on docs-only pull requests, skip the job with `if:` instead. See [Docs-only pull requests](adoption.md#docs-only-pull-requests).
 - A job skipped by a job-level `if:` reports success. A skipped job means "not run", not "passed". Do not require a job that skips on purpose to approve a change.
 - A `workflow_dispatch` run does not satisfy a required check. The workflow must run on `pull_request`.
 - Where the ruleset offers it, set **GitHub Actions** as the expected source of each check. This stops another app from reporting a check with the same name.
 
-In `massimoselvi/.github`, require `Validate` and `claude-review`. `claude-review` needs the Claude Code GitHub App and the `CLAUDE_CODE_OAUTH_TOKEN` secret. Without them, the job fails on every run. The job skips Dependabot, fork, and draft pull requests and reports success, so a green `claude-review` means "not blocked", not always "reviewed". Check for the review comment before you merge.
+In `massimoselvi/.github`, require `Validate` and `claude-review`. `claude-review` needs the Claude Code GitHub App and the `CLAUDE_CODE_OAUTH_TOKEN` secret. Without them, the job fails on every run. The job skips Dependabot, fork, draft, and docs-only pull requests, pull requests with the `skip-ci` label, and label changes other than `skip-ci`, and reports success. A skipped run replaces the earlier result on the same commit. So a green `claude-review` means "not blocked", not always "reviewed". Check for the review comment before you merge.
 
 The action also skips, and the check also reports success, on a pull request that changes `.github/workflows/claude-code-review.yml`. The action runs only when its workflow file is identical to the version on the default branch. This protects against a pull request that edits the workflow to change what the review can do. The log shows "Workflow validation failed". Review these pull requests by hand, and confirm that the review runs on the next pull request after the merge.
 

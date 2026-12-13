@@ -1,0 +1,69 @@
+name: Changes
+
+# Reusable workflow: tells the caller if a pull request changes code.
+# `code` is 'true' when any changed file is outside the docs paths.
+# The caller skips its required jobs at job level, so the checks still report.
+# See "Docs-only pull requests" in docs/adoption.md.
+#
+# Never use it to skip secret scanning (Gitleaks). Secrets can be in docs.
+
+on:
+  workflow_call:
+    inputs:
+      docs-paths:
+        description: >-
+          Newline-separated globs of files that do not need CI.
+          To add a path, copy the default and append it.
+        type: string
+        required: false
+        default: |
+          docs/**
+          **/*.md
+          LICENSE
+          .github/ISSUE_TEMPLATE/**
+          .vscode/**
+    outputs:
+      code:
+        description: "'true' if a changed file is outside docs-paths, or if the event is not a pull request."
+        value: ${{ jobs.changes.outputs.code }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # Other events (push, workflow_dispatch) always run CI.
+      code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' }}
+    steps:
+      - name: Build the filter
+        if: github.event_name == 'pull_request'
+        id: def
+        env:
+          DOCS_PATHS: ${{ inputs.docs-paths }}
+        # 'every': a file counts as code only if it matches '**' and no docs glob.
+        run: |
+          {
+            echo 'filters<<FILTERS_EOF'
+            echo 'code:'
+            echo "  - '**'"
+            while IFS= read -r p; do
+              case "$p" in *\'*) echo "::error::docs-paths entry has a quote: $p"; exit 1 ;; esac
+              if [ -n "$p" ]; then printf "  - '!%s'\n" "$p"; fi
+            done <<< "$DOCS_PATHS"
+            echo 'FILTERS_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Filter changed files
+        if: github.event_name == 'pull_request'
+        id: filter
+        # On pull_request the action reads the file list from the API. No checkout.
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every
+          filters: ${{ steps.def.outputs.filters }}
