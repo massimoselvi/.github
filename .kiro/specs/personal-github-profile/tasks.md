@@ -34,7 +34,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Keep it compatible with Bash 3.2 (no associative arrays) and run `chmod +x`
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-  - [ ] 3.2 Create the stale repo archive script
+  - [x] 3.2 Create the stale repo archive script
     - Create `scripts/archive-stale-repos.sh` with the six Stale_Repos: zeit-hello-world, ImmutableModel, laravel-passport, laravel-passport-consumer, lerna-monorepo-starter-kit, multi-auth-laravel
     - Check `isArchived` first and print `SKIP` for repositories that are already archived
     - Archive the others with `gh repo archive ... --yes`, support `--dry-run`, log errors to stderr, and continue
