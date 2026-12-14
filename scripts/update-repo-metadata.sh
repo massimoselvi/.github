@@ -20,20 +20,23 @@ fi
 
 failed=0
 TAB="$(printf '\t')"
+ERRF="$(mktemp)"
+trap 'rm -f "$ERRF"' EXIT
 
 while IFS="$TAB" read -r repo desc topics || [ -n "$repo" ]; do
   case "$repo" in ""|"#"*) continue ;; esac
 
-  if ! live_desc="$(gh repo view "$OWNER/$repo" --json description -q .description 2>&1)"; then
-    echo "WARN: $repo: cannot read description: $live_desc" >&2
+  # One read per repo. stdout only: stderr goes to a file and is shown on failure.
+  # stdin is /dev/null so gh cannot consume the rest of the data file.
+  if ! state="$(gh repo view "$OWNER/$repo" --json description,repositoryTopics \
+      -q '[.description, (.repositoryTopics | length | tostring)] | @tsv' \
+      2>"$ERRF" </dev/null)"; then
+    echo "WARN: $repo: cannot read live state: $(cat "$ERRF")" >&2
     failed=$((failed + 1))
     continue
   fi
-  if ! live_topics="$(gh repo view "$OWNER/$repo" --json repositoryTopics -q '.repositoryTopics | length' 2>&1)"; then
-    echo "WARN: $repo: cannot read topics: $live_topics" >&2
-    failed=$((failed + 1))
-    continue
-  fi
+  live_desc="${state%"$TAB"*}"
+  live_topics="${state##*"$TAB"}"
 
   args=()
   if [ -z "$live_desc" ]; then
@@ -57,7 +60,7 @@ while IFS="$TAB" read -r repo desc topics || [ -n "$repo" ]; do
     continue
   fi
 
-  if out="$(gh repo edit "$OWNER/$repo" "${args[@]}" 2>&1)"; then
+  if out="$(gh repo edit "$OWNER/$repo" "${args[@]}" 2>&1 </dev/null)"; then
     echo "OK: $repo updated"
   else
     echo "WARN: $repo: update failed: $out" >&2
