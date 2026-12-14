@@ -3,3 +3,4 @@ dist/
 *.log
 .DS_Store
 semantic-review/
+.kiro/specs/*/tasks.meta.json
