@@ -13,8 +13,8 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
 
 - [x] 2. Community health hub alignment (workspace: `massimoselvi/.github`)
   - [x] 2.1 Remove the private repository name from the hub
-    - Remove `aws-cdk-lambda-cron` (now private) from `.github/label-sync-targets.yml` and update its "Last reviewed" line
-    - Replace the `aws-cdk-lambda-cron` example in `README.md` ("Verify after a change") with the public repository `seatlock`
+    - Remove the private repository from `.github/label-sync-targets.yml` and update its "Last reviewed" line
+    - Replace the private repository example in `README.md` ("Verify after a change") with the public repository `seatlock`
     - Confirm with `gh repo list massimoselvi --visibility private --json name` and `grep` that no private repository name remains in the hub
     - Work on a branch and open a pull request
     - _Requirements: 5.3, 5.6_
@@ -26,7 +26,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - _Requirements: 5.1, 5.2, 5.4, 5.5_
 
 - [ ] 3. Repository management scripts (workspace: `massimoselvi/.github`)
-  - [ ] 3.1 Create the metadata data file and script
+  - [x] 3.1 Create the metadata data file and script
     - Create `scripts/repo-metadata.tsv` with one row per Metadata_Target: `.github`, `massimoselvi`, `massimoselvi.github.io`, `aws-lambda-golang-todo-app`, `serverless-todo-api-go`, `pnpm-monorepo-starter-kit`, `seatlock`, `django_official_tutorial`, `so-elegant`, `iView`, `iView-first`, `vue-playground`, `TravisCI-test`
     - Each row has a description and 2 to 6 topics. Use only public repository names
     - Create `scripts/update-repo-metadata.sh` that reads the TSV, checks live state with `gh repo view`, sets a description only when empty, adds topics only when none exist, and supports `--dry-run`

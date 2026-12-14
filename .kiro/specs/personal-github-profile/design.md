@@ -22,7 +22,7 @@ Key decisions:
 | Metadata_Targets | 13 repositories. 7 lack a description. None has topics | Run the Metadata_Script |
 | Showcase_Repos | None exist | Create four |
 | Pinned repositories | `awesome-aws-amplify`, `awesome-aws-appsync`, `aws-cognito-attributes`, `aws-lambda-golang-todo-app`, `lerna-monorepo-starter-kit` | Replace with 4 to 6, at least 3 Showcase_Repos |
-| Community_Health_Repo | Complete. `label-sync-targets.yml` and `README.md` name `aws-cdk-lambda-cron`, which is now private. `docs/scope.md` records a conflict with the old spec | Fix both |
+| Community_Health_Repo | Complete. `label-sync-targets.yml` and `README.md` name a repository that is now private. `docs/scope.md` records a conflict with the old spec | Fix both |
 
 ## Architecture
 
@@ -142,8 +142,8 @@ adr-rfc-templates/
 
 ### 6. Community_Health_Repo alignment
 
-- `.github/label-sync-targets.yml`: remove `aws-cdk-lambda-cron` (private) and, after archival, `lerna-monorepo-starter-kit`. Update the "Last reviewed" line.
-- `README.md`: replace the `aws-cdk-lambda-cron` example in "Verify after a change" with a public repository, for example `seatlock`.
+- `.github/label-sync-targets.yml`: remove the private repository and, after archival, `lerna-monorepo-starter-kit`. Update the "Last reviewed" line.
+- `README.md`: replace the private repository example in "Verify after a change" with a public repository, for example `seatlock`.
 - `docs/scope.md`: add a `scripts/` row to the layout table, and replace the section "Conflict with the Kiro specification" with a short note that the specification matches the repository as of 2026-12-14.
 - No `profile/README.md`, no `workflow-templates/`.
 
