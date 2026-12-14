@@ -35,7 +35,7 @@ Each repository needs its own `CODEOWNERS`, `LICENSE`, `.gitignore`, workflows, 
 
 ## Verify after a change
 
-Use a public repository of the account that has no own community files, for example `aws-cdk-lambda-cron`.
+Use a public repository of the account that has no own community files, for example `seatlock`.
 
 1. Open `https://github.com/massimoselvi/<repository>/issues/new/choose`. The three forms and the two contact links appear, and there is no blank issue option.
 2. Open a pull request form. The default template fills the description.

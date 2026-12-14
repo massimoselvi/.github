@@ -2,208 +2,162 @@
 
 ## Overview
 
-This design covers the technical approach for curating Massimo Selvi's personal GitHub profile. The work spans multiple repositories and involves Markdown authoring, shell scripting with `gh` CLI, repository scaffolding, and a simple GitHub Actions workflow. There is no application code or complex build tooling — the deliverables are static files, scripts, and YAML configurations.
+This design finishes the curation of Massimo Selvi's personal GitHub profile from the state the account is in on 2026-12-14. The deliverables are Markdown, Bash, TSV, and YAML. There is no application code and no build step.
+
+Key decisions:
+
+- **Keep the hub.** `massimoselvi/.github` already holds the community health files, issue forms, label catalog, docs, and CI. The earlier plan to strip it is dropped. The only changes are small alignment fixes and a new `scripts/` folder.
+- **Scripts live in the hub, data lives in a TSV.** macOS ships Bash 3.2 without associative arrays, so metadata sits in `scripts/repo-metadata.tsv`. The same file is easy to test.
+- **Scripts are safe to re-run.** Both scripts support `--dry-run`, read live state through `gh`, and skip work that is already done.
+- **Writes to GitHub need confirmation.** Tasks that change live repositories run a dry run first and wait for the owner to confirm.
+- **Hub changes go through pull requests.** `main` receives every change through a pull request, as in the history of the repository.
+
+## Current State
+
+| Area | State on 2026-12-14 | Work left |
+| --- | --- | --- |
+| Profile_README | Headline, bio, stack badges, role line, links. No Stats_Card, Activity_Graph, or featured projects | Add three sections |
+| Profile_Workflow | The Profile_Repo has no workflow | Create it |
+| Stale_Repos | Five archived. `lerna-monorepo-starter-kit` is active and pinned | Archive it, unpin it, drop it from label sync targets |
+| Metadata_Targets | 13 repositories. 7 lack a description. None has topics | Run the Metadata_Script |
+| Showcase_Repos | None exist | Create four |
+| Pinned repositories | `awesome-aws-amplify`, `awesome-aws-appsync`, `aws-cognito-attributes`, `aws-lambda-golang-todo-app`, `lerna-monorepo-starter-kit` | Replace with 4 to 6, at least 3 Showcase_Repos |
+| Community_Health_Repo | Complete. `label-sync-targets.yml` and `README.md` name a repository that is now private. `docs/scope.md` records a conflict with the old spec | Fix both |
 
 ## Architecture
 
-The feature touches four distinct areas, each isolated from the others:
-
-```
-massimoselvi/massimoselvi     ← Profile README + optional automation workflow
-massimoselvi/.github          ← Community health files (cleanup)
-massimoselvi/showcase-repos   ← 4 new public repos (scaffolded)
-scripts/                      ← One-shot shell scripts for metadata + archival
-```
-
-There is no runtime service. All operations are either file edits committed to git, or one-shot `gh` CLI commands run locally.
-
-## Components
-
-### 1. Profile README (massimoselvi/massimoselvi/README.md)
-
-A single Markdown file with the following sections in order:
-
-| Section | Content | Tooling |
-|---------|---------|---------|
-| Header | Headline text + short bio | Plain Markdown |
-| Tech Badges | shields.io badge images | `![badge](https://img.shields.io/badge/...)` |
-| Stats Card | GitHub stats SVG | `![stats](https://github-readme-stats.vercel.app/api?username=massimoselvi&...)` |
-| Activity Graph | Contribution graph | `![graph](https://github-readme-activity-graph.vercel.app/graph?username=massimoselvi&...)` |
-| Featured Projects | Table or list of pinned repos | Markdown links + one-line descriptions |
-| Current Focus | Single line | Plain text |
-| Links | LinkedIn, f.technology | Markdown links |
-
-The README is hand-authored once and updated manually or via the optional automation workflow.
-
-### 2. Repo Metadata Script (scripts/update-repo-metadata.sh)
-
-A Bash script that iterates over a declared list of repositories and applies descriptions and topic tags using `gh` CLI.
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-# Repository metadata configuration
-declare -A REPO_DESCRIPTIONS=(
-  ["aws-lambda-golang-todo-app"]="Serverless TODO API built with Go, AWS Lambda, and DynamoDB"
-  ["serverless-todo-api-go"]="Minimal Go serverless REST API with AWS SAM"
-  # ... all 13 public own repos
-)
-
-declare -A REPO_TOPICS=(
-  ["aws-lambda-golang-todo-app"]="aws,lambda,golang,serverless,dynamodb"
-  ["serverless-todo-api-go"]="aws,serverless,golang,sam"
-  # ... 2-6 topics per repo
-)
-
-for repo in "${!REPO_DESCRIPTIONS[@]}"; do
-  echo "Updating: massimoselvi/$repo"
-  gh repo edit "massimoselvi/$repo" \
-    --description "${REPO_DESCRIPTIONS[$repo]}" \
-    --add-topic "${REPO_TOPICS[$repo]}" || echo "WARN: Failed to update $repo"
-done
+```mermaid
+flowchart LR
+  subgraph Hub["massimoselvi/.github (public)"]
+    S[scripts/]
+    D[scripts/repo-metadata.tsv]
+    DOC[docs/scope.md]
+    LS[.github/label-sync-targets.yml]
+  end
+  subgraph Profile["massimoselvi/massimoselvi"]
+    R[README.md]
+    W[.github/workflows/update-profile.yml]
+    SVG[stats-card.svg, activity-graph.svg]
+  end
+  subgraph Showcase["4 new repositories"]
+    A[aws-serverless-reference-architecture]
+    B[ai-augmented-sdlc-playbook]
+    C[laravel-to-serverless-migration]
+    E[adr-rfc-templates]
+  end
+  GH[(GitHub API through gh)]
+  S --> GH
+  D --> S
+  W --> SVG --> R
+  R --> Showcase
+  S -. pin instructions .-> GH
 ```
 
-Key design decisions:
-- Associative arrays keep config and logic in one file
-- `set -euo pipefail` with per-command `|| echo` allows partial failures without halting
-- Topics are comma-separated strings passed to `--add-topic`
+All operations are file edits committed to git, or one-shot `gh` commands run locally. There is no runtime service.
 
-### 3. Archive Script (scripts/archive-stale-repos.sh)
+## Components and Interfaces
 
-A simple Bash script targeting the 6 identified stale repositories:
+### 1. Profile README (Profile_Repo `README.md`)
 
-```bash
-#!/usr/bin/env bash
-set -uo pipefail
+Existing sections stay. Three sections are added after the stack section:
 
-STALE_REPOS=(
-  "zeit-hello-world"
-  "ImmutableModel"
-  "laravel-passport"
-  "laravel-passport-consumer"
-  "lerna-monorepo-starter-kit"
-  "multi-auth-laravel"
-)
+| Section | Content |
+| --- | --- |
+| Stats | `![stats](stats-card.svg)` from the file the Profile_Workflow commits |
+| Activity | `![activity](activity-graph.svg)` from the file the Profile_Workflow commits |
+| Featured projects | A list of the pinned Showcase_Repos with one-line descriptions |
 
-for repo in "${STALE_REPOS[@]}"; do
-  echo "Archiving: massimoselvi/$repo"
-  if ! gh repo archive "massimoselvi/$repo" --yes 2>&1; then
-    echo "ERROR: Failed to archive $repo" >&2
-  fi
-done
-```
+Referencing the committed SVG files, not the live service URLs, ties the README to what the workflow refreshes (Requirement 6.4) and keeps a failed fetch from breaking the page (Requirement 6.5).
 
-Key design decisions:
-- Uses `--yes` flag to skip interactive confirmation
-- Captures stderr on failure, logs it, and continues to the next repo
-- No `set -e` at the top so individual failures don't abort the loop
+### 2. Metadata_Script and data file
 
-### 4. Showcase Repository Scaffolding
-
-Each showcase repo is created with `gh repo create` and then populated with a minimal file structure. No full implementation — just README, LICENSE, and directory stubs.
-
-#### 4a. aws-serverless-reference-architecture
+`scripts/repo-metadata.tsv`, one row per Metadata_Target, tab separated:
 
 ```
-README.md              ← Purpose, architecture diagram (Mermaid), TOC, CI badge placeholder
-LICENSE                ← MIT
-docs/
-  adr/
-    001-event-driven-design.md
-    002-cdk-over-cloudformation.md
-infrastructure/
-  lib/
-    .gitkeep           ← CDK scaffold placeholder
-  bin/
-    .gitkeep
-diagrams/
-  architecture.mmd     ← Mermaid source for architecture diagram
+repo<TAB>description<TAB>topic1,topic2,...
 ```
 
-#### 4b. ai-augmented-sdlc-playbook
+`scripts/update-repo-metadata.sh [--dry-run]`:
+
+1. Read the TSV line by line. Skip blank lines and lines that start with `#`.
+2. For each repository, read the live state with `gh repo view massimoselvi/<repo> --json description,repositoryTopics`.
+3. Build the `gh repo edit` arguments. Add `--description` only when the live description is empty. Add `--add-topic` only when the live topic list is empty.
+4. In dry-run mode, print the command and do not run it.
+5. If a call fails, print `WARN: <repo>: <reason>` to stderr and continue. Exit non-zero at the end if any repository failed.
+
+The script uses no associative arrays and runs on Bash 3.2 and later. It does not use `set -e`, so one failure does not stop the loop.
+
+### 3. Archive_Script
+
+`scripts/archive-stale-repos.sh [--dry-run]` holds the six names in an indexed array.
+
+For each repository it reads `gh repo view massimoselvi/<repo> --json isArchived -q .isArchived`:
+
+- `true`: print `SKIP: <repo> already archived`.
+- `false`: run `gh repo archive massimoselvi/<repo> --yes`, or print the command in dry-run mode.
+- A failure writes `ERROR: <repo>: <reason>` to stderr and the loop continues.
+
+### 4. Pin_Guide
+
+`scripts/pin-repos.sh` prints instructions. GitHub exposes no stable API to set pinned items, so the owner pins in the profile UI. The script prints the target list (at least 3 Showcase_Repos plus up to 3 others, none archived). It reads the current pins with the GraphQL query `user(login:"massimoselvi"){pinnedItems(first:6)}` and prints which repositories to add and which to remove.
+
+### 5. Showcase repositories
+
+Each repository is created with `gh repo create massimoselvi/<name> --public --description "<text>"`, cloned, scaffolded, and pushed. If the repository already exists, the task skips creation and scaffolds into the existing clone.
+
+Every README follows one structure:
+
+1. Title, then a one-line purpose statement as the first content line
+2. `<!-- CI badge: add after setting up GitHub Actions -->`
+3. `## Table of Contents`
+4. `## Overview`
+5. `## Getting Started` (placeholder)
+
+Layouts:
 
 ```
-README.md              ← Purpose, TOC, CI badge placeholder
-LICENSE                ← MIT
-docs/
-  prompt-patterns/
-    code-review.md
-    architecture-decision.md
-  governance/
-    adoption-guidelines.md
-    risk-assessment.md
-  tool-evaluation/
-    evaluation-criteria.md
+aws-serverless-reference-architecture/
+  README.md  LICENSE
+  docs/adr/001-event-driven-design.md  docs/adr/002-cdk-over-cloudformation.md
+  infrastructure/lib/.gitkeep  infrastructure/bin/.gitkeep
+  diagrams/architecture.mmd
+
+ai-augmented-sdlc-playbook/
+  README.md  LICENSE
+  docs/prompt-patterns/{code-review,architecture-decision}.md
+  docs/governance/{adoption-guidelines,risk-assessment}.md
+  docs/tool-evaluation/evaluation-criteria.md
+
+laravel-to-serverless-migration/
+  README.md  LICENSE
+  docs/patterns/{monolith-to-lambda,queue-to-sqs,scheduled-tasks-to-eventbridge}.md
+  docs/diagrams/before-after.mmd
+  infrastructure/examples/.gitkeep
+
+adr-rfc-templates/
+  README.md  LICENSE
+  templates/{adr-template,rfc-template}.md
+  examples/{adr-001-use-event-driven-architecture,adr-002-adopt-cdk-for-infrastructure,rfc-001-api-versioning-strategy}.md
 ```
 
-#### 4c. laravel-to-serverless-migration
+### 6. Community_Health_Repo alignment
 
-```
-README.md              ← Purpose, TOC, CI badge placeholder
-LICENSE                ← MIT
-docs/
-  patterns/
-    monolith-to-lambda.md
-    queue-to-sqs.md
-    scheduled-tasks-to-eventbridge.md
-  diagrams/
-    before-after.mmd
-infrastructure/
-  examples/
-    .gitkeep           ← IaC example placeholder
-```
+- `.github/label-sync-targets.yml`: remove the private repository and, after archival, `lerna-monorepo-starter-kit`. Update the "Last reviewed" line.
+- `README.md`: replace the private repository example in "Verify after a change" with a public repository, for example `seatlock`.
+- `docs/scope.md`: add a `scripts/` row to the layout table, and replace the section "Conflict with the Kiro specification" with a short note that the specification matches the repository as of 2026-12-14.
+- No `profile/README.md`, no `workflow-templates/`.
 
-#### 4d. adr-rfc-templates
+### 7. Profile_Workflow
 
-```
-README.md              ← Purpose, TOC, CI badge placeholder, explanation of process
-LICENSE                ← MIT
-templates/
-  adr-template.md
-  rfc-template.md
-examples/
-  adr-001-use-event-driven-architecture.md
-  adr-002-adopt-cdk-for-infrastructure.md
-  rfc-001-api-versioning-strategy.md
-```
-
-Each showcase repo README follows this structure:
-1. One-line purpose statement (first line after title)
-2. CI badge placeholder: `<!-- CI badge: add after setting up GitHub Actions -->`
-3. Table of contents
-4. Overview section
-5. Getting Started / Usage section (placeholder)
-
-### 5. Community Health Repo Cleanup
-
-Files to remove from `massimoselvi/.github`:
-- `CONTRIBUTING.md`
-- `CODEOWNERS`
-- Any `workflow-templates/` directory (none exists currently)
-- Any label sync or issue template files (none exist currently)
-
-Files to retain:
-- `CODE_OF_CONDUCT.md`
-- `SECURITY.md`
-- `.github/PULL_REQUEST_TEMPLATE/` directory and contents
-- `.github/pull_request_template.md`
-
-A `profile/README.md` will be added if it doesn't exist (this is the org-level profile README — for a personal account, this isn't rendered but is harmless to keep).
-
-The cleanup is performed as a single git commit with message: `chore: simplify community health files for personal account`.
-
-### 6. Profile Automation Workflow (optional)
-
-Located at `massimoselvi/massimoselvi/.github/workflows/update-profile.yml`:
+`.github/workflows/update-profile.yml` in the Profile_Repo:
 
 ```yaml
 name: Update Profile Stats
 
 on:
   schedule:
-    - cron: '0 6 * * *'  # Daily at 06:00 UTC
-  workflow_dispatch:       # Manual trigger
+    - cron: '0 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -212,110 +166,111 @@ jobs:
   update-stats:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@<pinned SHA>  # same pinned version as the hub workflows
+        with:
+          persist-credentials: true
 
-      - name: Update stats card
+      - name: Fetch stats card and activity graph
         run: |
-          # Fetch fresh stats card SVG
-          curl -sSf -o stats-card.svg \
-            "https://github-readme-stats.vercel.app/api?username=massimoselvi&show_icons=true&theme=default"
-
-      - name: Update activity graph
-        run: |
-          curl -sSf -o activity-graph.svg \
-            "https://github-readme-activity-graph.vercel.app/graph?username=massimoselvi&theme=github-light"
+          set -euo pipefail
+          curl -sSf -o stats-card.svg.new \
+            "https://github-readme-stats.vercel.app/api?username=massimoselvi&show_icons=true"
+          curl -sSf -o activity-graph.svg.new \
+            "https://github-readme-activity-graph.vercel.app/graph?username=massimoselvi"
+          mv stats-card.svg.new stats-card.svg
+          mv activity-graph.svg.new activity-graph.svg
 
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet; then
-            echo "No changes detected"
+          if git diff --quiet -- stats-card.svg activity-graph.svg; then
+            echo "No changes"
           else
-            git add .
+            git add stats-card.svg activity-graph.svg
             git commit -m "chore: update profile stats [skip ci]"
             git push
           fi
 ```
 
-Key design decisions:
-- `curl -sSf` fails silently on HTTP errors (`-f`) but doesn't produce output on success (`-sS`), so a failed fetch won't overwrite existing files with error HTML
-- `git diff --quiet` ensures no commit when nothing changed
-- `workflow_dispatch` allows manual trigger for testing
-- Runs daily at 06:00 UTC — well within the "at least every 24 hours" requirement
+Decisions:
+
+- Download to `.new` files and rename only after both fetches succeed. A failed fetch leaves the committed files untouched (Requirement 6.5). With `set -e`, the failing `curl` stops the step before any `mv`.
+- Only the two SVG files are staged, so unrelated files never enter the commit.
+- A new, untracked file makes `git diff --quiet` report no change on the first run. The first commit of the two SVG files happens by hand in task 8.2. After that, `git diff` sees changes.
+- The Profile_Repo has no required check known to this spec. If it adds one, drop `[skip ci]` from the commit message and follow the docs-only rules in `docs/adoption.md` of the Community_Health_Repo.
 
 ## Data Models
 
-No runtime data models. All state is stored as:
-- Markdown files in git repositories
-- Repository metadata (descriptions, topics) in GitHub's API
-- Archive status as a GitHub repo flag
+No runtime data. State is Markdown and YAML files in git, plus repository metadata and archive flags in GitHub.
 
-### Repo Metadata Configuration
+Metadata TSV row constraints:
 
-The metadata script uses inline associative arrays. Each entry:
-
-```
-repo_name → (description: string, topics: string[2..6])
-```
-
-Constraints:
-- Description: non-empty string, under 350 characters (GitHub limit)
-- Topics: 2-6 lowercase, hyphenated strings matching GitHub topic format (`[a-z0-9-]+`, max 50 chars each)
+| Field | Constraint |
+| --- | --- |
+| `repo` | One of the 13 Metadata_Targets, unique in the file |
+| `description` | Non-empty, at most 350 characters, no tab characters |
+| `topics` | 2 to 6 comma-separated values, each matching `^[a-z0-9][a-z0-9-]{0,49}$` |
 
 ## Error Handling
 
 | Scenario | Handling |
-|----------|----------|
-| `gh repo edit` fails for one repo | Log warning, continue to next repo |
-| `gh repo archive` fails | Log error to stderr, continue to next repo |
-| Stats card URL unreachable | `curl -f` exits non-zero, file not overwritten, workflow step fails but existing README unchanged |
-| Activity graph URL unreachable | Same as above |
-| Git push fails in workflow | Workflow fails, existing committed content remains |
-| Showcase repo already exists | `gh repo create` will fail; script should check existence first |
+| --- | --- |
+| `gh repo edit` fails for one repository | Warn on stderr, continue, exit non-zero at the end |
+| `gh repo view` fails | Treat as a failure of that repository, same as above |
+| `gh repo archive` fails | Write the error to stderr, continue |
+| Repository already archived | Print `SKIP`, continue |
+| Showcase repository already exists | Skip `gh repo create` and scaffold into the clone |
+| Stats or graph URL fails in the workflow | `curl -f` fails the step, no `mv`, committed files stay |
+| `git push` fails in the workflow | Workflow fails, committed content stays |
+| A private repository name appears in a hub file | The grep check in task 2.1 fails the review |
 
-## Interfaces
+## Testing Strategy
 
-No APIs or service interfaces. All interactions are:
-- **Human → Script**: Run shell scripts locally (`bash scripts/update-repo-metadata.sh`)
-- **GitHub Actions → GitHub API**: Automated via workflow YAML
-- **Human → Git**: Commit and push Markdown files
+Property-based testing in the strict sense (random input generation) does not fit shell scripts and static documents. The two correctness properties below are universal statements over a finite, known set of files. They run as shell checks that iterate every row or every repository. Each check is repeatable and fails with the offending row or repository.
+
+Property tests (shell, iterate all entries):
+
+- Property 1 over every row of `scripts/repo-metadata.tsv`
+- Property 2 over every Showcase_Repo README
+
+Example-based checks (scripted or manual):
+
+- Profile_README sections and the headline (Requirement 1)
+- Metadata TSV covers exactly the 13 Metadata_Targets (Requirement 2.4)
+- Archive_Script target list equals the six Stale_Repos (Requirement 4.1)
+- Hub retains required files and omits `profile/README.md` and `workflow-templates/` (Requirement 5.1, 5.2)
+- No private repository name in the hub, checked by comparing `gh repo list massimoselvi --visibility private` against `grep` over the hub files (Requirement 5.3)
+- Workflow YAML has a cron entry, `workflow_dispatch`, and a conditional commit (Requirement 6.1 to 6.3)
+- Pins, checked with the GraphQL query once after the owner pins (Requirement 3.5)
+
+Edge-case tests (stubbed `gh` and `curl` placed first on `PATH`):
+
+- Metadata_Script keeps an existing description and continues after a failure (Requirement 2.3, 2.6)
+- Archive_Script skips an archived repository and continues after a failure (Requirement 4.3, 4.5)
+- Workflow fetch step leaves the committed files unchanged when `curl` fails (Requirement 6.5)
+
+Integration checks (manual, once, after owner confirmation):
+
+- Dry run, then real run of both scripts, then verify on GitHub
+- Manual `workflow_dispatch` of the Profile_Workflow
+
+The hub's `Validate` workflow parses every YAML file under `.github/`. Run it through the pull request that carries the hub changes.
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+*A property is a characteristic or behavior that should hold true across all valid executions of a system. Properties bridge human-readable requirements and machine-verifiable checks.*
 
 ### Property 1: Topic tag count within bounds
 
-*For any* repository entry in the metadata configuration, the number of assigned topic tags SHALL be between 2 and 6 inclusive.
+*For any* row in `scripts/repo-metadata.tsv`, the number of topic tags SHALL be between 2 and 6 inclusive, and each tag SHALL match `^[a-z0-9][a-z0-9-]{0,49}$`.
 
 **Validates: Requirements 2.2**
 
 ### Property 2: Showcase README structural completeness
 
-*For any* showcase repository, its README SHALL contain a one-line purpose statement as the first content after the title, a CI badge placeholder comment, and a table of contents section.
+*For any* Showcase_Repo, its README SHALL have a non-empty one-line purpose statement as the first content line after the title, a CI badge placeholder comment, and a table of contents heading.
 
 **Validates: Requirements 3.6**
 
-## Testing Strategy
-
-Given the nature of this feature (Markdown files, shell scripts, YAML configs), the testing approach is lightweight:
-
-**Property tests (shell-based):**
-- Parse the metadata config and verify tag counts per repo (Property 1)
-- Scan each showcase README for required structural elements (Property 2)
-
-**Example-based tests (manual or scripted checks):**
-- Verify Profile README contains all required sections (Req 1.1-1.8)
-- Verify archive script targets exactly 6 specific repos (Req 4.2)
-- Verify cleanup commit removes correct files and retains others (Req 5.1, 5.2)
-- Verify workflow YAML has cron schedule and conditional commit logic (Req 6.1-6.3)
-
-**Edge case tests:**
-- Simulate `gh repo archive` failure and verify script continues (Req 4.3)
-- Simulate curl failure in workflow and verify README not corrupted (Req 6.4)
-
-**Integration tests (manual, run once):**
-- Execute metadata script against real repos and verify on GitHub
-- Execute archive script and verify repos are archived
-- Trigger workflow manually and verify commit behavior
+Implementation of each property: a shell check run for at least every row or repository in the data set. Because the input sets are finite and small (13 rows, 4 repositories), full enumeration replaces random generation, and every element is checked on every run.

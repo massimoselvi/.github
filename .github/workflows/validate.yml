@@ -82,3 +82,40 @@ jobs:
             abort "Docs globs differ: #{inline} vs #{default}" unless inline == default
             puts "docs globs ok"
           '
+  private-names:
+    name: Private names
+    # Runs on every change, docs-only included: names leak mostly in Markdown.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that no private repository is named
+        # The names come from the API at run time and are masked. The log shows only file:line.
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_REPO_READ_TOKEN }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork == true }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            if [ "$IS_FORK" = "true" ]; then
+              echo "::notice::Fork pull request: secrets are not available, check skipped."
+              exit 0
+            fi
+            echo "::error::The PRIVATE_REPO_READ_TOKEN secret is missing. See docs/security-baseline.md."
+            exit 1
+          fi
+          names="$RUNNER_TEMP/private-names"
+          gh repo list "$GITHUB_REPOSITORY_OWNER" --visibility private --limit 1000 \
+            --json name -q '.[].name' > "$names"
+          while IFS= read -r n; do echo "::add-mask::$n"; done < "$names"
+          count=$(grep -c . "$names" || true)
+          echo "Checking against $count private repository names"
+          [ "$count" -gt 0 ] || exit 0
+          hits=$(git grep -n -I -w -F -f "$names" -- . | cut -d: -f1,2 || true)
+          if [ -n "$hits" ]; then
+            echo "::error::Private repository names found at:"
+            echo "$hits"
+            exit 1
+          fi
+          echo "No private repository names found"
