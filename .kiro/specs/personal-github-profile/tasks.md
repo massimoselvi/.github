@@ -11,15 +11,15 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Already delivered: headline, bio, stack badges, role line at f.technology, LinkedIn and f.technology links
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
 
-- [ ] 2. Community health hub alignment (workspace: `massimoselvi/.github`)
-  - [ ] 2.1 Remove the private repository name from the hub
+- [x] 2. Community health hub alignment (workspace: `massimoselvi/.github`)
+  - [x] 2.1 Remove the private repository name from the hub
     - Remove `aws-cdk-lambda-cron` (now private) from `.github/label-sync-targets.yml` and update its "Last reviewed" line
     - Replace the `aws-cdk-lambda-cron` example in `README.md` ("Verify after a change") with the public repository `seatlock`
     - Confirm with `gh repo list massimoselvi --visibility private --json name` and `grep` that no private repository name remains in the hub
     - Work on a branch and open a pull request
     - _Requirements: 5.3, 5.6_
 
-  - [ ] 2.2 Align `docs/scope.md` with the specification
+  - [x] 2.2 Align `docs/scope.md` with the specification
     - Add a `scripts/` row to the repository layout table (repository management scripts, not inherited)
     - Replace the section "Conflict with the Kiro specification" with a note that the specification matches the repository as of 2026-12-14
     - Confirm `profile/README.md` and `workflow-templates/` are absent

@@ -53,6 +53,7 @@ Organization work belongs in the public `Cell-V/.github` repository. Do not add 
 | `CODEOWNERS` | Code owners for this repository only | No |
 | `.github/dependabot.yml` | Weekly updates of the pinned GitHub Actions | No |
 | `.github/workflows/` | `Validate` and `claude-review` for this repository. `claude-review` is also a reusable workflow for other repositories | Callable, see [adoption.md](adoption.md#claude-code-review) |
+| `scripts/` | Repository management scripts | No |
 | `docs/` | Scope, adoption, security baseline, label sync | No |
 | `.kiro/specs/` | Kiro specification of the wider profile work | No |
 
@@ -73,6 +74,6 @@ State before this change, and the decision for each item.
 | Labels | Only the GitHub defaults | Personal catalog added |
 | Pull request #1 | Organization scope. Closed without merge | Not reused as completed work. Issue form ideas adapted |
 
-## Conflict with the Kiro specification
+## Kiro specification
 
-`.kiro/specs/personal-github-profile/` Requirement 5 and task 1.2 ask to remove `CONTRIBUTING.md`, issue templates, and label configuration, and to keep `profile/README.md`. The ClickUp plan of 2026-11-20 replaces that requirement: those files are in scope, and `profile/README.md` is organization-only. Update the specification to match, or mark task 1.2 as superseded.
+The specification in `.kiro/specs/personal-github-profile/` matches the repository as of 2026-12-14. It keeps `CONTRIBUTING.md`, the issue forms, and the label configuration in scope, and it does not add `profile/README.md` or `workflow-templates/`.
