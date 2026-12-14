@@ -1,0 +1,14 @@
+# repo<TAB>description<TAB>comma-separated topics
+.github	Default community health files, issue forms, label catalog and CI for the massimoselvi account.	community-health,github-templates,github-actions,labels
+massimoselvi	Profile README for Massimo Selvi: cloud architect, AWS serverless, AI-augmented SDLC.	profile-readme,github-profile,aws,serverless
+massimoselvi.github.io	Personal website of Massimo Selvi, hosted on GitHub Pages.	github-pages,personal-website,portfolio
+aws-lambda-golang-todo-app	Serverless todo application on AWS Lambda written in Go.	aws,aws-lambda,golang,serverless,todo-app
+serverless-todo-api-go	Serverless todo REST API written in Go.	golang,serverless,rest-api,aws-lambda,todo-app
+pnpm-monorepo-starter-kit	Starter kit for TypeScript monorepos managed with pnpm workspaces.	pnpm,monorepo,typescript,starter-kit
+seatlock	Seat reservation and locking experiment.	seat-reservation,locking,concurrency
+django_official_tutorial	Code written while following the official Django tutorial.	django,python,tutorial
+so-elegant	Front-end project built with Vue.	vuejs,javascript,frontend
+iView	Experiments with the iView Vue UI component library.	iview,vuejs,ui-components
+iView-first	First steps with the iView Vue UI component library.	iview,vuejs,ui-components
+vue-playground	Playground for trying out Vue features and patterns.	vuejs,javascript,playground
+TravisCI-test	Test repository for Travis CI build configuration.	travis-ci,continuous-integration,testing
