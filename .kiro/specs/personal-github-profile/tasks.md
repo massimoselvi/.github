@@ -48,7 +48,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - **Validates: Requirements 2.2**
     - _Requirements: 2.2, 2.4_
 
-  - [ ]* 3.4 Write edge-case tests for both scripts with a stubbed `gh`
+  - [x]* 3.4 Write edge-case tests for both scripts with a stubbed `gh`
     - Create `scripts/tests/test-scripts.sh` that puts a fake `gh` first on `PATH`
     - Metadata_Script keeps an existing description and continues after one failing repository
     - Archive_Script skips an archived repository, continues after a failure, and targets exactly six repositories
