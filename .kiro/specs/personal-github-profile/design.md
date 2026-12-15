@@ -170,13 +170,14 @@ jobs:
         with:
           persist-credentials: true
 
-      - name: Fetch stats card and activity graph
+      - name: Build stats card and activity graph
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           curl -sSf -o stats-card.svg.new \
             "https://github-readme-stats.vercel.app/api?username=massimoselvi&show_icons=true"
-          curl -sSf -o activity-graph.svg.new \
-            "https://github-readme-activity-graph.vercel.app/graph?username=massimoselvi"
+          python3 scripts/generate-activity-graph.py massimoselvi activity-graph.svg.new
           mv stats-card.svg.new stats-card.svg
           mv activity-graph.svg.new activity-graph.svg
 
