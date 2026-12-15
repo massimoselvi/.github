@@ -41,7 +41,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Run `chmod +x`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-  - [ ] 3.3 Write the topic count check for the metadata file
+  - [-] 3.3 Write the topic count check for the metadata file
     - **Property 1: Topic tag count within bounds**
     - Create `scripts/tests/check-metadata.sh` that fails on any TSV row with fewer than 2 or more than 6 topics, or a topic that does not match `^[a-z0-9][a-z0-9-]{0,49}$`
     - Also check that the TSV lists exactly the 13 Metadata_Targets and that each description is non-empty and at most 350 characters
