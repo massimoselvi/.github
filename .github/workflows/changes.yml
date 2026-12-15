@@ -14,6 +14,7 @@ on:
         description: >-
           Newline-separated globs of files that do not need CI.
           To add a path, copy the default and append it.
+          A site that builds pages from Markdown must replace `**/*.md` with narrower globs.
         type: string
         required: false
         default: |

@@ -30,12 +30,19 @@ jobs:
         LICENSE
         .vscode/**
 
+  reset-skip-ci:
+    uses: ./.github/workflows/reset-skip-ci.yml
+    permissions:
+      pull-requests: write
+
   validate:
     name: Validate
     needs: changes
     # Skipped (and passed) on docs-only pull requests and with the `skip-ci` label.
+    # The label applies to the commit it was added on: a new push (synchronize) or a reopen runs the job.
     # Runs when `changes` fails, so a broken filter never skips CI.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && !contains(github.event.pull_request.labels.*.name, 'skip-ci') }}
+    # Same skip-ci expression as claude-code-review.yml (job: claude-review) and docs/adoption.md (ci.yml template).
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && !(github.event.action != 'synchronize' && github.event.action != 'reopened' && contains(github.event.pull_request.labels.*.name, 'skip-ci')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

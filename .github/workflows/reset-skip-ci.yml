@@ -1,0 +1,40 @@
+name: Reset skip-ci
+
+# Reusable workflow: removes the `skip-ci` label when a new commit is pushed to a pull request, or when it is reopened.
+# `skip-ci` applies to the commit it was added on. The callers ignore the label on `synchronize` and `reopened`,
+# so a new push runs CI again. GitHub sends no `synchronize` for pushes to a closed pull request, so a reopen counts too. This job keeps the label state in step with that rule.
+# A label change made with GITHUB_TOKEN starts no workflow run, so the removal does not run CI twice.
+# See "Docs-only pull requests" in docs/adoption.md.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  reset:
+    name: Remove skip-ci on new commits
+    # Fork PRs get a read-only token, so the removal would fail.
+    if: >-
+      ${{ (github.event.action == 'synchronize' || github.event.action == 'reopened') &&
+      contains(github.event.pull_request.labels.*.name, 'skip-ci') &&
+      github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Remove the skip-ci label
+        # REST, not `gh pr edit`: it needs only the pull-requests permission.
+        # A 404 means the label is already gone (removed by hand). Any other error fails the job.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          if ! out=$(gh api --method DELETE "repos/$REPO/issues/$PR/labels/skip-ci" --silent 2>&1); then
+            case "$out" in
+              *"HTTP 404"*) echo "::notice::The skip-ci label is already gone." ;;
+              *) echo "$out"; exit 1 ;;
+            esac
+          fi
