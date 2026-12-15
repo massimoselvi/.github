@@ -58,6 +58,7 @@ jobs:
     # - A change of a label other than `skip-ci`: it does not start a paid review.
     # A skipped job means "not reviewed", not "passed review".
     # Runs when `changes` fails, so a broken filter never skips the review.
+    # Same skip-ci expression as validate.yml (job: validate) and docs/adoption.md (ci.yml template).
     if: >-
       ${{ !cancelled() &&
       (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') &&

@@ -122,6 +122,7 @@ jobs:
     name: Build # The required check name. Do not change it.
     needs: changes
     # Runs when `changes` fails, so a broken filter never skips CI.
+    # Keep the skip-ci expression the same as in the claude-code-review.yml job of massimoselvi/.github.
     # `skip-ci` applies to the commit it was added on: a new push (synchronize) or a reopen runs the build.
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && !(github.event.action != 'synchronize' && github.event.action != 'reopened' && contains(github.event.pull_request.labels.*.name, 'skip-ci')) }}
     runs-on: ubuntu-latest
