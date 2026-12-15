@@ -122,8 +122,8 @@ jobs:
     name: Build # The required check name. Do not change it.
     needs: changes
     # Runs when `changes` fails, so a broken filter never skips CI.
-    # `skip-ci` applies to the commit it was added on: a new push (synchronize) runs the build.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && !(github.event.action != 'synchronize' && contains(github.event.pull_request.labels.*.name, 'skip-ci')) }}
+    # `skip-ci` applies to the commit it was added on: a new push (synchronize) or a reopen runs the build.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && !(github.event.action != 'synchronize' && github.event.action != 'reopened' && contains(github.event.pull_request.labels.*.name, 'skip-ci')) }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "build and test"
@@ -138,7 +138,7 @@ Each repository also needs:
 Rules:
 
 - Add `skip-ci` only to a pull request that changes non-code files outside the docs paths. A skipped job means "not run", not "passed".
-- `skip-ci` applies to the commit it was added on. A new push runs CI, and `reset-skip-ci` removes the label. To skip the new commit too, add the label again. Without this rule, a code push to a labelled pull request merges with no CI.
+- `skip-ci` applies to the commit it was added on. A new push or a reopen runs CI, and `reset-skip-ci` removes the label. A reopen counts because GitHub sends no `synchronize` for pushes to a closed pull request. To skip the new commit too, add the label again. Without this rule, a code push to a labelled pull request merges with no CI.
 - Do not make `reset-skip-ci / Remove skip-ci on new commits` a required check. It runs only when it removes the label.
 - Wrap the `if:` in `${{ }}`. In YAML, a value that starts with `!` is a tag.
 - `needs.changes.result != 'success'` is the safety net. Without it, a failed `changes` job skips every job that needs it, and the pull request merges with no CI.
