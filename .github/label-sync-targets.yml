@@ -6,7 +6,7 @@
 # Never add private repository names here: this repository is public.
 # Forks and archived repositories are excluded on purpose.
 #
-# Last reviewed: 2026-12-14 (gh repo list massimoselvi --visibility public --source --no-archived)
+# Last reviewed: 2026-12-15 (gh repo list massimoselvi --visibility public --source --no-archived)
 owner: massimoselvi
 catalog: .github/labels.yml
 delete_unlisted: false
@@ -17,7 +17,6 @@ repositories:
   - aws-lambda-golang-todo-app
   - serverless-todo-api-go
   - pnpm-monorepo-starter-kit
-  - lerna-monorepo-starter-kit # remove when archived (Kiro task 3.2)
   - seatlock
   - django_official_tutorial
   - so-elegant
