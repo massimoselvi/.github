@@ -60,10 +60,28 @@ for repo in $REPOS; do
   fi
 
   # Copy without fenced code blocks (``` or ~~~) for the badge/ToC checks.
+  # CommonMark rules: 0-3 space indent; the closing fence uses the same
+  # character, is at least as long as the opener and has only trailing
+  # whitespace after it. Indent/length are counted manually (no intervals).
   awk '
-    fence == "" && /^ {0,3}(```|~~~)/ { fence = substr($0, match($0, /[`~]/), 1); next }
-    fence != "" { if ($0 ~ "^ {0,3}" fence fence fence) fence = ""; next }
-    { print }
+    {
+      n = 0
+      while (n < 4 && substr($0, n + 1, 1) == " ") n++
+      rest = substr($0, n + 1)
+      c = substr(rest, 1, 1)
+      len = 0
+      isf = 0
+      if (n <= 3 && (c == "`" || c == "~")) {
+        while (substr(rest, len + 1, 1) == c) len++
+        if (len >= 3) isf = 1
+      }
+      if (fence == "") {
+        if (isf) { fence = c; flen = len; next }
+        print
+        next
+      }
+      if (isf && c == fence && len >= flen && substr(rest, len + 1) ~ /^[ \t]*$/) fence = ""
+    }
   ' "$tmp" > "$tmp.nf"
 
   grep -Fxq -- "$BADGE" "$tmp.nf" || fail "$repo" "missing CI badge placeholder comment"
