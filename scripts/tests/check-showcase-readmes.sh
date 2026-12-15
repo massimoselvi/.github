@@ -26,7 +26,7 @@ violations=0
 fetch_errors=0
 checked=0
 tmp="$(mktemp "${TMPDIR:-/tmp}/showcase-readme.XXXXXX")" || exit 2
-trap 'rm -f "$tmp"' EXIT
+trap 'rm -f "$tmp" "$tmp.n" "$tmp.err" "$tmp.nf"' EXIT
 
 fail() {
   echo "$OWNER/$1: $2" >&2
@@ -34,8 +34,10 @@ fail() {
 }
 
 for repo in $REPOS; do
-  if ! gh api "repos/$OWNER/$repo/readme" -H "Accept: application/vnd.github.raw" > "$tmp" 2>/dev/null; then
-    echo "$OWNER/$repo: could not fetch README" >&2
+  if ! gh api "repos/$OWNER/$repo/readme" -H "Accept: application/vnd.github.raw" > "$tmp" 2> "$tmp.err"; then
+    # Short single-line reason from gh stderr; redact token-like strings.
+    reason="$(tr '\r\n' '  ' < "$tmp.err" | sed -E 's/(gh[pousr]_|github_pat_)[A-Za-z0-9_]+/[redacted]/g; s/([Tt]oken|[Bb]earer|[Aa]uthorization:?)[[:space:]]+[A-Za-z0-9._-]{16,}/\1 [redacted]/g; s/[[:space:]]+/ /g; s/^ //; s/ $//' | cut -c1-200)"
+    echo "$OWNER/$repo: could not fetch README${reason:+ ($reason)}" >&2
     fetch_errors=$((fetch_errors + 1))
     continue
   fi
@@ -57,8 +59,15 @@ for repo in $REPOS; do
     esac
   fi
 
-  grep -Fxq -- "$BADGE" "$tmp" || fail "$repo" "missing CI badge placeholder comment"
-  grep -Eq '^## Table of Contents[[:space:]]*$' "$tmp" || fail "$repo" "missing '## Table of Contents' heading"
+  # Copy without fenced code blocks (``` or ~~~) for the badge/ToC checks.
+  awk '
+    fence == "" && /^ {0,3}(```|~~~)/ { fence = substr($0, match($0, /[`~]/), 1); next }
+    fence != "" { if ($0 ~ "^ {0,3}" fence fence fence) fence = ""; next }
+    { print }
+  ' "$tmp" > "$tmp.nf"
+
+  grep -Fxq -- "$BADGE" "$tmp.nf" || fail "$repo" "missing CI badge placeholder comment"
+  grep -Eq '^## Table of Contents[[:space:]]*$' "$tmp.nf" || fail "$repo" "missing '## Table of Contents' heading"
 done
 
 if [ "$fetch_errors" -gt 0 ]; then
