@@ -25,7 +25,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Confirm `profile/README.md` and `workflow-templates/` are absent
     - _Requirements: 5.1, 5.2, 5.4, 5.5_
 
-- [ ] 3. Repository management scripts (workspace: `massimoselvi/.github`)
+- [x] 3. Repository management scripts (workspace: `massimoselvi/.github`)
   - [x] 3.1 Create the metadata data file and script
     - Create `scripts/repo-metadata.tsv` with one row per Metadata_Target: `.github`, `massimoselvi`, `massimoselvi.github.io`, `aws-lambda-golang-todo-app`, `serverless-todo-api-go`, `pnpm-monorepo-starter-kit`, `seatlock`, `django_official_tutorial`, `so-elegant`, `iView`, `iView-first`, `vue-playground`, `TravisCI-test`
     - Each row has a description and 2 to 6 topics. Use only public repository names
@@ -41,7 +41,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Run `chmod +x`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-  - [-] 3.3 Write the topic count check for the metadata file
+  - [x] 3.3 Write the topic count check for the metadata file
     - **Property 1: Topic tag count within bounds**
     - Create `scripts/tests/check-metadata.sh` that fails on any TSV row with fewer than 2 or more than 6 topics, or a topic that does not match `^[a-z0-9][a-z0-9-]{0,49}$`
     - Also check that the TSV lists exactly the 13 Metadata_Targets and that each description is non-empty and at most 350 characters
@@ -54,51 +54,51 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Archive_Script skips an archived repository, continues after a failure, and targets exactly six repositories
     - _Requirements: 2.3, 2.6, 4.1, 4.3, 4.5_
 
-- [ ] 4. Checkpoint - Verify scripts and hub changes
+- [x] 4. Checkpoint - Verify scripts and hub changes
   - Run `bash -n` on every script, run the checks in `scripts/tests/`, and confirm the hub `Validate` workflow passes on the pull request. Ask the user if questions arise.
 
-- [ ] 5. Apply repository changes (changes live repositories; ask the user before each real run)
-  - [ ] 5.1 Dry run, then apply the metadata
+- [x] 5. Apply repository changes (changes live repositories; ask the user before each real run)
+  - [x] 5.1 Dry run, then apply the metadata
     - Run `scripts/update-repo-metadata.sh --dry-run` and show the output to the user
     - After the user confirms, run it without `--dry-run`, then verify with `gh repo view` that descriptions and topics are set
     - _Requirements: 2.1, 2.2, 2.3, 2.4_
 
-  - [ ] 5.2 Dry run, then archive lerna-monorepo-starter-kit
+  - [x] 5.2 Dry run, then archive lerna-monorepo-starter-kit
     - Run `scripts/archive-stale-repos.sh --dry-run` and show the output to the user
     - After the user confirms, run it without `--dry-run`. Expect five `SKIP` lines and one archive
     - _Requirements: 4.2, 4.3_
 
-  - [ ] 5.3 Remove lerna-monorepo-starter-kit from the label sync targets
+  - [x] 5.3 Remove lerna-monorepo-starter-kit from the label sync targets
     - Edit `.github/label-sync-targets.yml` in the hub and update its "Last reviewed" line
     - Open a pull request
     - _Requirements: 4.6_
 
-- [ ] 6. Showcase repository scaffolding (ask the user before creating each public repository)
-  - [ ] 6.1 Create aws-serverless-reference-architecture
+- [x] 6. Showcase repository scaffolding (ask the user before creating each public repository)
+  - [x] 6.1 Create aws-serverless-reference-architecture
     - Run `gh repo create massimoselvi/aws-serverless-reference-architecture --public --description "..."`, or reuse the existing repository
     - Scaffold: README.md (purpose line, CI badge placeholder, table of contents, overview), LICENSE (MIT), docs/adr/ with two ADRs, infrastructure/lib/.gitkeep, infrastructure/bin/.gitkeep, diagrams/architecture.mmd
     - Commit and push the initial scaffold
     - _Requirements: 3.1, 3.6, 3.7_
 
-  - [ ] 6.2 Create ai-augmented-sdlc-playbook
+  - [x] 6.2 Create ai-augmented-sdlc-playbook
     - Run `gh repo create massimoselvi/ai-augmented-sdlc-playbook --public --description "..."`, or reuse the existing repository
     - Scaffold: README.md, LICENSE (MIT), docs/prompt-patterns/ with two documents, docs/governance/ with two documents, docs/tool-evaluation/evaluation-criteria.md
     - Commit and push the initial scaffold
     - _Requirements: 3.2, 3.6, 3.7_
 
-  - [ ] 6.3 Create laravel-to-serverless-migration
+  - [x] 6.3 Create laravel-to-serverless-migration
     - Run `gh repo create massimoselvi/laravel-to-serverless-migration --public --description "..."`, or reuse the existing repository
     - Scaffold: README.md, LICENSE (MIT), docs/patterns/ with three pattern documents, docs/diagrams/before-after.mmd, infrastructure/examples/.gitkeep
     - Commit and push the initial scaffold
     - _Requirements: 3.3, 3.6, 3.7_
 
-  - [ ] 6.4 Create adr-rfc-templates
+  - [x] 6.4 Create adr-rfc-templates
     - Run `gh repo create massimoselvi/adr-rfc-templates --public --description "..."`, or reuse the existing repository
     - Scaffold: README.md (with a process explanation), LICENSE (MIT), templates/adr-template.md, templates/rfc-template.md, examples/ with two ADR examples and one RFC example
     - Commit and push the initial scaffold
     - _Requirements: 3.4, 3.6, 3.7_
 
-  - [ ] 6.5 Validate showcase README structural completeness
+  - [x] 6.5 Validate showcase README structural completeness
     - **Property 2: Showcase README structural completeness**
     - Create `scripts/tests/check-showcase-readmes.sh` that fetches each of the four READMEs with `gh api` and fails when the purpose line, the CI badge placeholder, or the table of contents heading is missing
     - **Validates: Requirements 3.6**
