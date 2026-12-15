@@ -92,14 +92,19 @@ jobs:
 
       - name: Check script syntax
         run: |
-          for f in scripts/*.sh scripts/tests/*.sh; do
+          files=$(git ls-files '*.sh')
+          if [ -z "$files" ]; then
+            echo "::error::git ls-files found no *.sh files to check"
+            exit 1
+          fi
+          # Newline-separated list; the read loop stops on the first syntax error under -e.
+          while IFS= read -r f; do
             bash -n "$f"
             echo "ok $f"
-          done
+          done <<< "$files"
 
       - name: Check the repository metadata file
         run: bash scripts/tests/check-metadata.sh
-
   private-names:
     name: Private names
     # Runs on every change, docs-only included: names leak mostly in Markdown.
