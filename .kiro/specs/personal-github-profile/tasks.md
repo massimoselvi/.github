@@ -6,7 +6,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
 
 ## Tasks
 
-- [ ] 1. Profile README baseline
+- [x] 1. Profile README baseline
   - [x] 1.1 Write the base Profile README (massimoselvi/massimoselvi/README.md)
     - Already delivered: headline, bio, stack badges, role line at f.technology, LinkedIn and f.technology links
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
@@ -104,17 +104,17 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - **Validates: Requirements 3.6**
     - _Requirements: 3.6_
 
-- [ ] 7. Checkpoint - Verify showcase repositories
+- [x] 7. Checkpoint - Verify showcase repositories
   - Ensure all four repositories exist, contain their LICENSE and scaffold, and the README check passes. Ask the user if questions arise.
 
 - [ ] 8. Profile completion and pinning
-  - [ ] 8.1 Add the missing sections to the Profile README
+  - [-] 8.1 Add the missing sections to the Profile README
     - Add Stats and Activity sections that reference `stats-card.svg` and `activity-graph.svg`
     - Add a featured projects section that lists each pinned Showcase_Repo with a one-line description
     - Keep the README in English
     - _Requirements: 1.6, 1.7, 1.8, 1.9, 6.4_
 
-  - [ ] 8.2 Create the profile automation workflow
+  - [-] 8.2 Create the profile automation workflow
     - Create `.github/workflows/update-profile.yml` in the Profile_Repo
     - Add a daily cron at 06:00 UTC and `workflow_dispatch`, with `permissions: contents: write`
     - Download both SVGs to `.new` files with `curl -sSf` and rename them only after both succeed
@@ -123,14 +123,14 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Commit the first copies of both SVG files by hand, then run the workflow once with `workflow_dispatch`
     - _Requirements: 6.1, 6.2, 6.3, 6.5_
 
-  - [ ] 8.3 Create the pin guide script
+  - [-] 8.3 Create the pin guide script
     - Create `scripts/pin-repos.sh` in the hub
     - Read the current pins with the GraphQL query and print which repositories to add and remove: 4 to 6 pins, at least 3 Showcase_Repos, none archived
     - Explain that pinning is done in the profile UI
     - After the user pins, verify the result with the same query
     - _Requirements: 3.5_
 
-- [ ] 9. Final checkpoint - Ensure all deliverables are complete
+- [~] 9. Final checkpoint - Ensure all deliverables are complete
   - Ensure the checks pass, the scripts are valid, the hub pull requests are merged, and all requirements are met. Ask the user if questions arise.
 
 ## Notes
