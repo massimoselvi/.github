@@ -26,8 +26,15 @@ jobs:
     steps:
       - name: Remove the skip-ci label
         # REST, not `gh pr edit`: it needs only the pull-requests permission.
+        # A 404 means the label is already gone (removed by hand). Any other error fails the job.
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-        run: gh api --method DELETE "repos/$REPO/issues/$PR/labels/skip-ci" --silent
+        run: |
+          if ! out=$(gh api --method DELETE "repos/$REPO/issues/$PR/labels/skip-ci" --silent 2>&1); then
+            case "$out" in
+              *"HTTP 404"*) echo "::notice::The skip-ci label is already gone." ;;
+              *) echo "$out"; exit 1 ;;
+            esac
+          fi
