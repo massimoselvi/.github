@@ -89,6 +89,17 @@ jobs:
             abort "Docs globs differ: #{inline} vs #{default}" unless inline == default
             puts "docs globs ok"
           '
+
+      - name: Check script syntax
+        run: |
+          for f in scripts/*.sh scripts/tests/*.sh; do
+            bash -n "$f"
+            echo "ok $f"
+          done
+
+      - name: Check the repository metadata file
+        run: bash scripts/tests/check-metadata.sh
+
   private-names:
     name: Private names
     # Runs on every change, docs-only included: names leak mostly in Markdown.

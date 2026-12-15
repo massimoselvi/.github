@@ -25,7 +25,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Confirm `profile/README.md` and `workflow-templates/` are absent
     - _Requirements: 5.1, 5.2, 5.4, 5.5_
 
-- [ ] 3. Repository management scripts (workspace: `massimoselvi/.github`)
+- [x] 3. Repository management scripts (workspace: `massimoselvi/.github`)
   - [x] 3.1 Create the metadata data file and script
     - Create `scripts/repo-metadata.tsv` with one row per Metadata_Target: `.github`, `massimoselvi`, `massimoselvi.github.io`, `aws-lambda-golang-todo-app`, `serverless-todo-api-go`, `pnpm-monorepo-starter-kit`, `seatlock`, `django_official_tutorial`, `so-elegant`, `iView`, `iView-first`, `vue-playground`, `TravisCI-test`
     - Each row has a description and 2 to 6 topics. Use only public repository names
@@ -41,7 +41,7 @@ Finish the curation of Massimo Selvi's GitHub profile from the state of 2026-12-
     - Run `chmod +x`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-  - [-] 3.3 Write the topic count check for the metadata file
+  - [x] 3.3 Write the topic count check for the metadata file
     - **Property 1: Topic tag count within bounds**
     - Create `scripts/tests/check-metadata.sh` that fails on any TSV row with fewer than 2 or more than 6 topics, or a topic that does not match `^[a-z0-9][a-z0-9-]{0,49}$`
     - Also check that the TSV lists exactly the 13 Metadata_Targets and that each description is non-empty and at most 350 characters
