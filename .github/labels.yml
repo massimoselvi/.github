@@ -65,7 +65,7 @@
 
 - name: skip-ci
   color: "fbca04"
-  description: Maintainer override. Skips the CI jobs of a pull request. Gitleaks still runs
+  description: Maintainer override. Skips the CI jobs for the current commit. Gitleaks still runs
 
 # --- Triage -------------------------------------------------------------------
 

@@ -53,14 +53,15 @@ jobs:
     # - Dependabot: its runs get no repository secrets, and the action rejects bot actors.
     # - Fork PRs: they get no repository secrets, so the action would fail.
     # - Draft PRs: the review runs when the PR is ready for review.
-    # - Docs-only PRs, and PRs with the `skip-ci` label.
+    # - Docs-only PRs, and PRs with the `skip-ci` label. The label applies to the commit it was
+    #   added on: a new push (synchronize) ignores it, so the new commit is reviewed.
     # - A change of a label other than `skip-ci`: it does not start a paid review.
     # A skipped job means "not reviewed", not "passed review".
     # Runs when `changes` fails, so a broken filter never skips the review.
     if: >-
       ${{ !cancelled() &&
       (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') &&
-      !contains(github.event.pull_request.labels.*.name, 'skip-ci') &&
+      !(github.event.action != 'synchronize' && contains(github.event.pull_request.labels.*.name, 'skip-ci')) &&
       ((github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'skip-ci') &&
       github.actor != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
